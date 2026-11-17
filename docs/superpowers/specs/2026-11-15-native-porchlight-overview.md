@@ -25,6 +25,19 @@ Porchlight is one native process tree. Wave Link and Windows' volume mixer see "
 2. **YouTube Music client in Rust.** Everything in `src/lib/innertube` (about 5,400 lines) and the stores that call it.
 3. **Slint interface,** screen by screen. The web UI keeps working until the Slint app covers everything; then the Slint app ships as the Beta.
 
+## Moving existing users over
+
+Added 2026-11-16 at the user's request: current users must be able to move to the native app and keep their data.
+
+- **Already in Rust's files, read in place:** sign-in (encrypted cookie jars and the accounts index), downloads, Last.fm/Libre.fm/ListenBrainz keys and queues, Discord settings. The native app keeps the same app identifier and data folder, so these just work. Project 2 must keep the jar format unchanged.
+- **Only inside the web engine:** everything the web app keeps in WebView2 localStorage and IndexedDB, which the native app can't read. That means settings and looks, layout, Rewind history, the queue and resume point, podcast episode progress, pinned playlists, dislikes, search history, lyric files and AI overrides (`src/lib/store/*`, `src/lib/rewind/log.ts`, `src/lib/ai/*`, `src/lib/lyrics/user-files.ts`, and others).
+  - The fix is a **web handoff**. A small web-app update writes a full snapshot of that storage to `web-handoff.json` in the data folder, at launch and on quit. It reuses the `HandoffFrontend` format (`src/lib/bridge/handoff.ts`) that the YTubic Plus move already uses.
+  - The native app imports the snapshot on its first run and translates each store's saved keys into its own settings.
+  - The web storage itself is never touched, so a Beta tester who goes back to the web app finds their data where they left it.
+- **When:** the exporter ships in the next ordinary web release, long before the Beta, so every user who updates has a fresh snapshot waiting. The importer is part of project 3. Each Slint screen's design lists which saved keys it takes over.
+- **YTubic Plus users** still get the existing move (`src-tauri/src/migrate.rs`), which is Rust and carries over unchanged.
+- **NUber's original YTubic** is never touched (standing rule).
+
 ## Non-goals for now
 
 - Rewriting features while porting them. The native app matches today's behaviour first; improvements come after.

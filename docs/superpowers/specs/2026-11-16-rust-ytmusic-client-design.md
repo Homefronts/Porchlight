@@ -104,6 +104,7 @@ Each step is a commit set that leaves the app fully working.
 - Run nothing that starts playback on the user's account without asking. Recording happens in a dev build with the user's data backed up first.
 - Subagents never launch the app.
 - Mutations (likes, playlist edits) are verified on a throwaway playlist the user approves, never on their real library.
+- Existing users keep their sign-in: the cookie jar files and the accounts index keep their exact format and location. Visitor data is the only piece moving out of web storage, and it is seeded as described above. The rest of the user migration is in the overview ("Moving existing users over").
 
 ## Left to the builder
 
