@@ -3,6 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 
 type State = {
   open: boolean;
+  /** Opened by a blocked play: start the current track if Premium is confirmed while it is up. */
+  resume: boolean;
   setOpen: (open: boolean) => void;
 };
 
@@ -14,7 +16,8 @@ type State = {
  */
 export const usePremiumGateDialog = create<State>()((set) => ({
   open: false,
-  setOpen: (open) => set({ open }),
+  resume: false,
+  setOpen: (open) => set(open ? { open } : { open, resume: false }),
 }));
 
 /**
@@ -23,7 +26,7 @@ export const usePremiumGateDialog = create<State>()((set) => ({
  * floating player while the main window sits hidden, and a dialog
  * nobody can see would read as "the play button is broken".
  */
-export function openPremiumGate(): void {
-  usePremiumGateDialog.setState({ open: true });
+export function openPremiumGate(resume = false): void {
+  usePremiumGateDialog.setState({ open: true, resume });
   void invoke("focus_main_window").catch(() => {});
 }

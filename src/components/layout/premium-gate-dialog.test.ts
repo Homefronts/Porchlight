@@ -12,6 +12,7 @@ vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 import { PremiumGateDialog } from "./premium-gate-dialog";
 import { useFreePlaybackStore, usePremiumStore } from "@/lib/store/premium";
 import { usePremiumGateDialog } from "@/lib/store/premium-gate";
+import { usePlaybackStore, type QueueTrack } from "@/lib/store/playback";
 
 const flush = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
 
@@ -55,4 +56,30 @@ it("nobody else is offered it", async () => {
   const unmount = await render();
   expect(playAnyway()).toBeUndefined();
   unmount();
+});
+
+const track = { videoId: "abc", title: "Song", thumbnails: [] } as unknown as QueueTrack;
+
+it("starts the song that was pressed once a launch-time check confirms Premium", async () => {
+  usePremiumStore.setState({ status: null });
+  usePlaybackStore.setState({ queue: [track], index: 0, playing: false });
+  usePremiumGateDialog.setState({ open: true, resume: true });
+  const unmount = await render();
+  await act(async () => usePremiumStore.setState({ status: "premium" }));
+  await flush();
+  expect(usePremiumGateDialog.getState().open).toBe(false);
+  expect(usePlaybackStore.getState().playing).toBe(true);
+  await unmount();
+});
+
+it("does not start anything when the dialog was not opened by a play attempt", async () => {
+  usePremiumStore.setState({ status: null });
+  usePlaybackStore.setState({ queue: [track], index: 0, playing: false });
+  usePremiumGateDialog.setState({ open: true, resume: false });
+  const unmount = await render();
+  await act(async () => usePremiumStore.setState({ status: "premium" }));
+  await flush();
+  expect(usePremiumGateDialog.getState().open).toBe(false);
+  expect(usePlaybackStore.getState().playing).toBe(false);
+  await unmount();
 });

@@ -56,11 +56,31 @@ export function accountInfoQuery(enabled: boolean) {
   };
 }
 
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/**
+ * fetchPremiumStatus, asked again while it answers `null`. This query only runs when the jar says
+ * signed in, so `null` (an anonymous account menu) means the request beat the session at launch:
+ * cookies not renewed yet, or Google still settling. Taken as final it was cached for the whole
+ * staleTime and every play opened the Premium dialog until a manual Re-check. Not thrown as an
+ * error, because a failed refetch would keep the previous account's answer after a switch.
+ */
+export async function settledPremiumStatus(
+  fetch: () => Promise<PremiumStatus> = fetchPremiumStatus,
+  wait: (ms: number) => Promise<void> = sleep,
+): Promise<PremiumStatus> {
+  for (let attempt = 0; ; attempt++) {
+    const status = await fetch();
+    if (status !== null || attempt === 3) return status;
+    await wait(2000 * 2 ** attempt);
+  }
+}
+
 /** Premium tier from the same endpoint, on a longer staleTime. */
 export function premiumStatusQuery(enabled: boolean) {
   return {
     queryKey: ["premium-status"] as const,
-    queryFn: (): Promise<PremiumStatus> => fetchPremiumStatus(),
+    queryFn: (): Promise<PremiumStatus> => settledPremiumStatus(),
     enabled,
     // Premium membership doesn't churn within a session; 30 min saves
     // an extra account_menu hit on every settings visit.

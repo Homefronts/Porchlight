@@ -45,7 +45,12 @@ export function PremiumGateDialog() {
 
   // Premium confirmed while the dialog is up: nothing to explain.
   useEffect(() => {
-    if (open && premiumOk) setOpen(false);
+    if (!open || !premiumOk) return;
+    // A play blocked during the launch-time check: start it now instead of leaving the user to press play again.
+    const resume = usePremiumGateDialog.getState().resume;
+    setOpen(false);
+    const playback = usePlaybackStore.getState();
+    if (resume && currentTrack(playback)) playback.setPlaying(true);
   }, [open, premiumOk, setOpen]);
 
   // A downloaded track only reaches the gate once the 30-day offline

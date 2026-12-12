@@ -534,7 +534,7 @@ export function useAudioEngine() {
       store.setStatus("idle");
       if (store.playing) {
         store.setPlaying(false);
-        openPremiumGate();
+        openPremiumGate(true);
       }
       return;
     }
@@ -654,7 +654,7 @@ export function useAudioEngine() {
       // never reach the resolve effect (its deps don't include
       // `playing`), so intercept them here.
       usePlaybackStore.getState().setPlaying(false);
-      openPremiumGate();
+      openPremiumGate(true);
       return;
     }
     if (!el.src) return;
